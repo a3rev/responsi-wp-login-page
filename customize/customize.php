@@ -216,7 +216,7 @@ class Customizer
                 'type'       => 'itext'
             ),
             'setting' => array(
-                'sanitize_callback' => 'sanitize_text_field',
+                'sanitize_callback' => function ( $value ) { return esc_url_raw( trim( $value ) ); },
                 'default'       => isset($responsi_options_wp_login_page['responsi_custom_login_logo_url']) ? $responsi_options_wp_login_page['responsi_custom_login_logo_url'] : 'https://wordpress.org/',
                 'transport' => 'postMessage'
             )
