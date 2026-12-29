@@ -25,6 +25,23 @@ class Main {
 		return true;
 	}
 
+	/**
+	 * Swap each submitted value for the one its setting's own sanitize callback returns.
+	 */
+	protected function responsi_sanitize_customized_values( $settings, $values, $is_changeset = false ) {
+		$sanitized = array();
+		if( is_array( $values ) ){
+			foreach( array_keys( $values ) as $key ){
+				$setting = $settings->get_setting( str_replace( get_stylesheet().'::', '', $key ) );
+				$value   = $setting ? $settings->post_value( $setting ) : null;
+				if( null !== $value ){
+					$sanitized[$key] = $is_changeset ? array( 'value' => $value ) : $value;
+				}
+			}
+		}
+		return $sanitized;
+	}
+
 	public function responsi_customize_save_options( $settings ) {
 
 		$slug = 'wp_login_page';
@@ -35,9 +52,10 @@ class Main {
 
 		if( isset($_POST['customized']) ){
 			$post_value = json_decode( wp_unslash( $_POST['customized'] ), true );
+			$post_value = $this->responsi_sanitize_customized_values( $settings, $post_value );
 			$post_value = apply_filters( 'responsi_customized_post_value', $post_value );
 		}else{
-			$post_value = $settings->changeset_data();
+			$post_value = $this->responsi_sanitize_customized_values( $settings, $settings->changeset_data(), true );
 			$post_value = apply_filters( 'responsi_customized_changeset_data_value', $post_value );
 		}
 
@@ -189,6 +207,9 @@ class Main {
 							$_customize_options_preview[ $setting_id ] = $setting_params['value'];
 						}
 	                }
+	                if ( function_exists( 'responsi_sanitize_preview_value' ) ) {
+	                    $_customize_options_preview = map_deep( $_customize_options_preview, 'responsi_sanitize_preview_value' );
+	                }
 	                $_customize_options_preview = apply_filters( 'responsi_customized_post_value', $_customize_options_preview );
 	                if ( is_array($_customize_options) && is_array( $_customize_options_preview ) && count( $_customize_options_preview ) > 0 ) {
 	                    if ( is_object( $_customize_options_preview ) ){
@@ -200,9 +221,12 @@ class Main {
 	        }
 	    }
 
-	    if (isset($_POST['customized'])) {
+	    if ( is_customize_preview() && current_user_can( 'customize' ) && isset( $_POST['customized'] ) ) {
 	        
 	        $post_value = json_decode(wp_unslash($_POST['customized']), true);
+	        if ( function_exists( 'responsi_sanitize_preview_value' ) ) {
+	            $post_value = map_deep( $post_value, 'responsi_sanitize_preview_value' );
+	        }
 	        $post_value = apply_filters('responsi_customized_post_value', $post_value);
 	        if ( is_array($_customize_options) && is_array($post_value) ) {
 	            if ( is_object( $post_value ) ){
@@ -438,7 +462,7 @@ class Main {
         	$output = responsi_minify_css( $output );
         }
 
-		return $output;
+		return str_ireplace( '</style', '<\\/style', $output );
 	}
 
 	public function responsi_build_css_theme_actived(){
