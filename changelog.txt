@@ -1,6 +1,6 @@
 *** Responsi WP Login Page ***
 
-= 1.4.2 - 2026/12/28 =
+= 1.4.2 - 2026/12/29 =
 * This maintenance release changes how the login page Customizer settings are saved and previewed.
 * Tweak - Customizer: save the values as each setting cleans them, use posted values only in the Customizer preview, and escape closing style tags in the login page stylesheet
 
